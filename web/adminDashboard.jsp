@@ -1,10 +1,29 @@
+
 <%@ page import="java.sql.*" %>
 <%@ page contentType="text/html; charset=UTF-8"%>
+
+<%!
+private int getCount(Connection con, String sql) throws SQLException {
+    try(Statement st = con.createStatement();
+        ResultSet rs = st.executeQuery(sql)) {
+        if(rs.next()) return rs.getInt(1);
+    }
+    return 0;
+}
+
+private double getAmount(Connection con, String sql) throws SQLException {
+    try(Statement st = con.createStatement();
+        ResultSet rs = st.executeQuery(sql)) {
+        if(rs.next()) return rs.getDouble(1);
+    }
+    return 0;
+}
+%>
 
 <%
 String username = (String)session.getAttribute("username");
 
-if(username==null){
+if(username == null){
     response.sendRedirect("login.html");
     return;
 }
@@ -19,7 +38,10 @@ int approvedPackages=0;
 int pendingHotels=0;
 int approvedHotels=0;
 
-int totalRevenue=0;
+int totalPaidPayments=0;
+int totalPendingPayments=0;
+
+double totalRevenue=0;
 
 int totalRatings=0;
 double avgRating=0;
@@ -28,92 +50,75 @@ int touristGuideVisits=0;
 int foreignVisits=0;
 int currencyVisits=0;
 
+String dbError = null;
+
 try{
+    Class.forName("com.mysql.cj.jdbc.Driver");
 
-Class.forName("com.mysql.cj.jdbc.Driver");
+    try(Connection con=DriverManager.getConnection(
+        "jdbc:mysql://localhost:3306/travelmanagementsystem",
+        "root",
+        "Mysql@1234"
+    )){
 
-Connection con=DriverManager.getConnection(
-"jdbc:mysql://localhost:3306/travelmanagementsystem",
-"root",
-"Mysql@1234"
-);
+        totalUsers=getCount(con,
+            "SELECT COUNT(*) FROM users");
 
-Statement st=con.createStatement();
+        totalPackageBookings=getCount(con,
+            "SELECT COUNT(*) FROM bookpackage");
 
-/* Total Users */
-ResultSet rs=st.executeQuery("SELECT COUNT(*) FROM users");
-if(rs.next())
-totalUsers=rs.getInt(1);
+        totalHotelBookings=getCount(con,
+            "SELECT COUNT(*) FROM bookhotel");
 
-/* Package Bookings */
-rs=st.executeQuery("SELECT COUNT(*) FROM bookpackage");
-if(rs.next())
-totalPackageBookings=rs.getInt(1);
+        pendingPackages=getCount(con,
+            "SELECT COUNT(*) FROM bookpackage WHERE status='Pending'");
 
-/* Hotel Bookings */
-rs=st.executeQuery("SELECT COUNT(*) FROM bookhotel");
-if(rs.next())
-totalHotelBookings=rs.getInt(1);
+        approvedPackages=getCount(con,
+            "SELECT COUNT(*) FROM bookpackage WHERE status='Approved'");
 
-/* Pending Packages */
-rs=st.executeQuery("SELECT COUNT(*) FROM bookpackage WHERE status='Pending'");
-if(rs.next())
-pendingPackages=rs.getInt(1);
+        pendingHotels=getCount(con,
+            "SELECT COUNT(*) FROM bookhotel WHERE status='Pending'");
 
-/* Approved Packages */
-rs=st.executeQuery("SELECT COUNT(*) FROM bookpackage WHERE status='Approved'");
-if(rs.next())
-approvedPackages=rs.getInt(1);
+        approvedHotels=getCount(con,
+            "SELECT COUNT(*) FROM bookhotel WHERE status='Approved'");
 
-/* Pending Hotels */
-rs=st.executeQuery("SELECT COUNT(*) FROM bookhotel WHERE status='Pending'");
-if(rs.next())
-pendingHotels=rs.getInt(1);
+        // Total successful Razorpay payments
+        totalRevenue=getAmount(con,
+            "SELECT COALESCE(SUM(CAST(amount AS DECIMAL(12,2))),0) " +
+            "FROM payment WHERE payment_status='PAID' " +
+            "AND booking_type IN ('PACKAGE','HOTEL','CUSTOM_PACKAGE')");
 
-/* Approved Hotels */
-rs=st.executeQuery("SELECT COUNT(*) FROM bookhotel WHERE status='Approved'");
-if(rs.next())
-approvedHotels=rs.getInt(1);
+        totalPaidPayments=getCount(con,
+            "SELECT COUNT(*) FROM payment WHERE payment_status='PAID' " +
+            "AND booking_type IN ('PACKAGE','HOTEL','CUSTOM_PACKAGE')");
 
-/* Revenue Package */
-rs=st.executeQuery("SELECT SUM(CAST(REPLACE(price,'Rs ','') AS SIGNED)) FROM bookpackage");
-if(rs.next())
-totalRevenue+=rs.getInt(1);
+        totalPendingPayments=getCount(con,
+            "SELECT COUNT(*) FROM payment WHERE payment_status='PENDING' " +
+            "AND booking_type IN ('PACKAGE','HOTEL','CUSTOM_PACKAGE')");
 
-/* Revenue Hotel */
-rs=st.executeQuery("SELECT SUM(CAST(REPLACE(price,'Rs ','') AS SIGNED)) FROM bookhotel");
-if(rs.next())
-totalRevenue+=rs.getInt(1);
+        totalRatings=getCount(con,
+            "SELECT COUNT(*) FROM rating");
 
-/* Ratings */
-rs=st.executeQuery("SELECT COUNT(*) FROM rating");
-if(rs.next())
-totalRatings=rs.getInt(1);
+        try(Statement st=con.createStatement();
+            ResultSet rs=st.executeQuery(
+                "SELECT AVG(CAST(LEFT(rating,1) AS DECIMAL(2,1))) FROM rating"
+            )){
+            if(rs.next()) avgRating=rs.getDouble(1);
+        }
 
-/* Average Rating */
-rs=st.executeQuery("SELECT AVG(CAST(LEFT(rating,1) AS DECIMAL(2,1))) FROM rating");
-if(rs.next())
-avgRating=rs.getDouble(1);
+        touristGuideVisits=getCount(con,
+            "SELECT COUNT(*) FROM page_visits WHERE page_name='Smart Tourist Guide'");
 
-/* Tourist Guide Visits */
-rs=st.executeQuery("SELECT COUNT(*) FROM page_visits WHERE page_name='Smart Tourist Guide'");
-if(rs.next())
-touristGuideVisits=rs.getInt(1);
+        foreignVisits=getCount(con,
+            "SELECT COUNT(*) FROM page_visits WHERE page_name='Foreign Tourist Support'");
 
-/* Foreign Tourist Support */
-rs=st.executeQuery("SELECT COUNT(*) FROM page_visits WHERE page_name='Foreign Tourist Support'");
-if(rs.next())
-foreignVisits=rs.getInt(1);
-
-/* Currency Converter */
-rs=st.executeQuery("SELECT COUNT(*) FROM page_visits WHERE page_name='Currency Converter'");
-if(rs.next())
-currencyVisits=rs.getInt(1);
-
-con.close();
+        currencyVisits=getCount(con,
+            "SELECT COUNT(*) FROM page_visits WHERE page_name='Currency Converter'");
+    }
 
 }catch(Exception e){
-e.printStackTrace();
+    dbError=e.getMessage();
+    e.printStackTrace();
 }
 %>
 
@@ -123,114 +128,175 @@ e.printStackTrace();
 
 <title>Admin Dashboard</title>
 
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
 <link rel="stylesheet"
 href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
 <style>
 
+*{
+    box-sizing:border-box;
+}
+
 body{
-margin:0;
-font-family:Segoe UI;
-background:#f4f6f9;
-overflow: hidden;
-height: 100vh;
+    margin:0;
+    font-family:Segoe UI,Arial,sans-serif;
+    background:#f4f6f9;
+    overflow:hidden;
+    height:100vh;
 }
 
 .bg{
-display:flex;
-height: 100vh;
+    display:flex;
+    height:100vh;
 }
 
 .left{
-width:260px;
-min-height:100vh;
-background:#111;
-color:white;
-
-position: fixed;
-left: 0;
-top: 0;
-overflow-y: auto;
+    width:260px;
+    min-height:100vh;
+    background:#111;
+    color:white;
+    position:fixed;
+    left:0;
+    top:0;
+    overflow-y:auto;
 }
 
 .logo{
-text-align:center;
-padding:25px;
-font-size:25px;
-font-weight:bold;
-background:#222;
+    text-align:center;
+    padding:25px;
+    font-size:25px;
+    font-weight:bold;
+    background:#222;
 }
 
 .menu{
-display:block;
-padding:15px 20px;
-color:white;
-text-decoration:none;
-transition:.3s;
+    display:block;
+    padding:15px 20px;
+    color:white;
+    text-decoration:none;
+    transition:.3s;
 }
 
 .menu:hover{
-background:#3498db;
+    background:#3498db;
+}
+
+.menu i{
+    width:25px;
 }
 
 .right{
-flex:1;
-padding:25px;
-
-margin-left: 260px;
-height: 100vh;
-overflow-y: auto;
+    flex:1;
+    padding:25px;
+    margin-left:260px;
+    height:100vh;
+    overflow-y:auto;
 }
 
 .logout{
-float:right;
-background:red;
-color:white;
-padding:10px 18px;
-border-radius:20px;
-text-decoration:none;
+    float:right;
+    background:red;
+    color:white;
+    padding:10px 18px;
+    border-radius:20px;
+    text-decoration:none;
 }
 
 .cards{
-display:flex;
-flex-wrap:wrap;
-gap:20px;
-margin-top:30px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:20px;
+    margin-top:30px;
 }
 
 .card{
-background:white;
-width:230px;
-padding:20px;
-border-radius:12px;
-box-shadow:0 5px 15px rgba(0,0,0,.2);
-font-size:20px;
-font-weight:bold;
-text-align:center;
-transition:.3s;
+    background:white;
+    width:230px;
+    padding:20px;
+    border-radius:12px;
+    box-shadow:0 5px 15px rgba(0,0,0,.15);
+    font-size:18px;
+    font-weight:bold;
+    text-align:center;
+    transition:.3s;
 }
 
 .card:hover{
-transform:translateY(-5px);
+    transform:translateY(-5px);
 }
 
-.chart-box{
-margin-top:40px;
-background:white;
-padding:25px;
-border-radius:12px;
-box-shadow:0 5px 15px rgba(0,0,0,.2);
+.card .number{
+    font-size:25px;
+    color:#3498db;
+}
+
+.table-container{
+    width:100%;
+    overflow-x:auto;
+}
+
+table{
+    width:100%;
+    min-width:650px;
+    background:white;
+    border-collapse:collapse;
+    margin-top:15px;
+}
+
+th,td{
+    border:1px solid #ddd;
+    padding:12px;
+    text-align:center;
+}
+
+th{
+    color:white;
+}
+
+.section{
+    margin-top:40px;
+}
+
+.view-btn{
+    display:inline-block;
+    color:white;
+    padding:12px 20px;
+    text-decoration:none;
+    border-radius:6px;
+    font-weight:bold;
+    margin-top:15px;
+}
+
+.error{
+    color:red;
+    font-weight:bold;
+    margin:15px 0;
+}
+
+@media(max-width:768px){
+    .left{
+        width:190px;
+    }
+    .right{
+        margin-left:190px;
+        padding:15px;
+    }
+    .card{
+        width:100%;
+    }
 }
 
 </style>
-
 </head>
 
 <body>
 
 <div class="bg">
+
+<!-- LEFT SIDEBAR -->
 
 <div class="left">
 
@@ -238,21 +304,38 @@ box-shadow:0 5px 15px rgba(0,0,0,.2);
 👑 ADMIN PANEL
 </div>
 
-<a class="menu" href="viewCustomer.jsp"><i class="fa fa-users"></i> Users</a>
+<a class="menu" href="viewCustomer.jsp">
+<i class="fa fa-users"></i> Users
+</a>
 
-<a class="menu" href="pendingPackages.jsp"><i class="fa fa-clock"></i> Pending Packages</a>
+<a class="menu" href="pendingPackages.jsp">
+<i class="fa fa-clock"></i> Pending Packages
+</a>
 
-<a class="menu" href="pendingHotels.jsp"><i class="fa fa-hotel"></i> Pending Hotels</a>
+<a class="menu" href="pendingHotels.jsp">
+<i class="fa fa-hotel"></i> Pending Hotels
+</a>
 
-<a class="menu" href="adminBookedPackages.jsp"><i class="fa fa-box"></i> Approved Packages</a>
+<a class="menu" href="adminBookedPackages.jsp">
+<i class="fa fa-box"></i> Approved Packages
+</a>
 
-<a class="menu" href="adminBookedHotels.jsp"><i class="fa fa-hotel"></i> Approved Hotels</a>
+<a class="menu" href="adminBookedHotels.jsp">
+<i class="fa fa-hotel"></i> Approved Hotels
+</a>
 
-<!--<a class="menu" href="viewPayments.jsp"><i class="fa fa-credit-card"></i> Payments</a>-->
+<a class="menu" href="viewPayments.jsp">
+<i class="fa fa-credit-card"></i> Payments
+</a>
 
-<a class="menu" href="customPackageBookings.jsp"><i class="fa fa-suitcase"></i> Custom Package Bookings</a>
+<a class="menu" href="customPackageBookings.jsp">
+<i class="fa fa-suitcase"></i> Custom Package Bookings
+</a>
 
 </div>
+
+
+<!-- RIGHT CONTENT -->
 
 <div class="right">
 
@@ -261,529 +344,369 @@ box-shadow:0 5px 15px rgba(0,0,0,.2);
 <h1>Welcome Admin 👑</h1>
 
 <h3>Username : <%=username%></h3>
+
+<%
+if(dbError != null){
+%>
+<p class="error">Database Error: <%=dbError%></p>
+<%
+}
+%>
+
+
+<!-- DASHBOARD CARDS -->
+
 <div class="cards">
 
-<!-- Total Users -->
 <div class="card">
 👤<br><br>
 Total Users
 <br><br>
-<%=totalUsers%>
+<span class="number"><%=totalUsers%></span>
 </div>
 
-<!-- Package Bookings -->
 <div class="card">
 📦<br><br>
 Package Bookings
 <br><br>
-<%=totalPackageBookings%>
+<span class="number"><%=totalPackageBookings%></span>
 </div>
 
-<!-- Hotel Bookings -->
 <div class="card">
 🏨<br><br>
 Hotel Bookings
 <br><br>
-<%=totalHotelBookings%>
+<span class="number"><%=totalHotelBookings%></span>
 </div>
 
-<!-- Revenue -->
 <div class="card">
 💰<br><br>
-Revenue
+Total Revenue
 <br><br>
-₹ <%=totalRevenue%>
+<span class="number">₹ <%=String.format("%.2f",totalRevenue)%></span>
 </div>
 
-<!-- Pending Package -->
+<div class="card">
+💳<br><br>
+Paid Payments
+<br><br>
+<span class="number"><%=totalPaidPayments%></span>
+</div>
+
+<div class="card">
+⏳<br><br>
+Pending Payments
+<br><br>
+<span class="number"><%=totalPendingPayments%></span>
+</div>
+
 <div class="card">
 ⏳<br><br>
 Pending Packages
 <br><br>
-<%=pendingPackages%>
+<span class="number"><%=pendingPackages%></span>
 </div>
 
-<!-- Approved Package -->
 <div class="card">
 ✅<br><br>
 Approved Packages
 <br><br>
-<%=approvedPackages%>
+<span class="number"><%=approvedPackages%></span>
 </div>
 
-<!-- Pending Hotel -->
 <div class="card">
 🏨<br><br>
 Pending Hotels
 <br><br>
-<%=pendingHotels%>
+<span class="number"><%=pendingHotels%></span>
 </div>
 
-<!-- Approved Hotel -->
 <div class="card">
 ✔<br><br>
 Approved Hotels
 <br><br>
-<%=approvedHotels%>
+<span class="number"><%=approvedHotels%></span>
 </div>
 
-<!-- Ratings -->
 <div class="card">
 ⭐<br><br>
 Total Ratings
 <br><br>
-<%=totalRatings%>
+<span class="number"><%=totalRatings%></span>
 </div>
 
-<!-- Average Rating -->
 <div class="card">
 🌟<br><br>
 Average Rating
 <br><br>
-<%=String.format("%.1f",avgRating)%>
+<span class="number"><%=String.format("%.1f",avgRating)%></span>
 </div>
 
-<!-- Tourist Guide -->
 <div class="card">
 🧭<br><br>
 Tourist Guide
 <br><br>
-<%=touristGuideVisits%>
+<span class="number"><%=touristGuideVisits%></span>
 </div>
 
-<!-- Foreign Support -->
 <div class="card">
 🌍<br><br>
 Foreign Support
 <br><br>
-<%=foreignVisits%>
+<span class="number"><%=foreignVisits%></span>
 </div>
 
-<!-- Currency -->
 <div class="card">
 💱<br><br>
 Currency Converter
 <br><br>
-<%=currencyVisits%>
+<span class="number"><%=currencyVisits%></span>
 </div>
 
 </div>
 
-<!-- Charts 
 
-<div class="chart-box">
+<!-- LATEST PACKAGE BOOKINGS -->
 
-<h2>System Analytics</h2>
+<div class="section">
 
-<canvas id="barChart"></canvas>
-
-<br><br>
-
-<canvas id="pieChart"></canvas>
-
-</div> -->
-
-<%-- <script>
-    
-new Chart(document.getElementById("barChart"),{
-
-type:'bar',
-
-data:{
-
-labels:[
-'Users',
-'Package',
-'Hotel',
-'Revenue'
-],
-
-datasets:[{
-
-label:'Travel System',
-
-data:[
-<%=totalUsers%>,
-<%=totalPackageBookings%>,
-<%=totalHotelBookings%>,
-<%=totalRevenue%>
-],
-
-backgroundColor:[
-'#3498db',
-'#2ecc71',
-'#9b59b6',
-'#f39c12'
-]
-
-}]
-
-}
-
-});
---%>
-
-<%--
-new Chart(document.getElementById("pieChart"),{
-
-type:'pie',
-
-data:{
-
-labels:[
-'Pending Package',
-'Approved Package',
-'Pending Hotel',
-'Approved Hotel'
-],
-
-datasets:[{
-
-data:[
-<%=pendingPackages%>,
-<%=approvedPackages%>,
-<%=pendingHotels%>,
-<%=approvedHotels%>
-],
-
-backgroundColor:[
-'#e74c3c',
-'#2ecc71',
-'#f39c12',
-'#3498db'
-]
-
-}]
-
-}
-
-});
---%>
-
-</script>
 <hr style="margin:40px 0;">
 
 <h2>Latest Package Bookings</h2>
 
-<table border="1" cellpadding="10" cellspacing="0"
-style="width:100%;background:white;border-collapse:collapse;">
+<div class="table-container">
+<table>
 
-<tr style="background:#3498db;color:white;">
+<tr style="background:#3498db;">
 <th>Username</th>
 <th>Package</th>
 <th>Persons</th>
 <th>Price</th>
 <th>Status</th>
 </tr>
+
 <%
-
-try{
-
-Class.forName("com.mysql.cj.jdbc.Driver");
-
-Connection con2=DriverManager.getConnection(
+try(Connection con=DriverManager.getConnection(
 "jdbc:mysql://localhost:3306/travelmanagementsystem",
-"root",
-"Mysql@1234"
+"root","Mysql@1234"
 );
+Statement st=con.createStatement();
+ResultSet rs=st.executeQuery(
+"SELECT username,package,persons,price,status " +
+"FROM bookpackage ORDER BY booking_id DESC LIMIT 10"
+)){
 
-Statement st2=con2.createStatement();
-
-ResultSet rsTable=st2.executeQuery(
-"SELECT username,package,persons,price,status FROM bookpackage LIMIT 10"
-);
-
-while(rsTable.next()){
-
+while(rs.next()){
 %>
 
 <tr>
-
-<td><%=rsTable.getString("username")%></td>
-
-<td><%=rsTable.getString("package")%></td>
-
-<td><%=rsTable.getString("persons")%></td>
-
-<td><%=rsTable.getString("price")%></td>
-
-<td><%=rsTable.getString("status")%></td>
-
+<td><%=rs.getString("username")%></td>
+<td><%=rs.getString("package")%></td>
+<td><%=rs.getString("persons")%></td>
+<td><%=rs.getString("price")%></td>
+<td><%=rs.getString("status")%></td>
 </tr>
 
 <%
-
 }
-
-con2.close();
 
 }catch(Exception e){
-
-out.println(e);
-
-}
-
 %>
-</table>
+<tr><td colspan="5"><%=e.getMessage()%></td></tr>
+<%
+}
+%>
 
-<br><br>
+</table>
+</div>
 
 <a href="adminBookedPackages.jsp"
-style="
-background:#3498db;
-color:white;
-padding:12px 20px;
-text-decoration:none;
-border-radius:6px;
-font-weight:bold;
-">
+class="view-btn" style="background:#3498db;">
 View All Package Bookings
 </a>
+
+</div>
+
+
+<!-- LATEST HOTEL BOOKINGS -->
+
+<div class="section">
+
 <hr style="margin:40px 0;">
 
 <h2>Latest Hotel Bookings</h2>
 
-<table border="1" cellpadding="10" cellspacing="0"
-style="width:100%;background:white;border-collapse:collapse;">
+<div class="table-container">
+<table>
 
-<tr style="background:#16a085;color:white;">
-
+<tr style="background:#16a085;">
 <th>Username</th>
 <th>Hotel</th>
 <th>Persons</th>
 <th>Price</th>
 <th>Status</th>
-
 </tr>
+
 <%
-
-try{
-
-Class.forName("com.mysql.cj.jdbc.Driver");
-
-Connection con3=DriverManager.getConnection(
+try(Connection con=DriverManager.getConnection(
 "jdbc:mysql://localhost:3306/travelmanagementsystem",
-"root",
-"Mysql@1234"
+"root","Mysql@1234"
 );
+Statement st=con.createStatement();
+ResultSet rs=st.executeQuery(
+"SELECT username,name,persons,price,status " +
+"FROM bookhotel ORDER BY booking_id DESC LIMIT 10"
+)){
 
-Statement st3=con3.createStatement();
-
-ResultSet rsHotel=st3.executeQuery(
-
-"SELECT username,name,persons,price,status FROM bookhotel ORDER BY id DESC LIMIT 10"
-
-);
-
-while(rsHotel.next()){
-
+while(rs.next()){
 %>
 
 <tr>
-
-<td><%=rsHotel.getString("username")%></td>
-
-<td><%=rsHotel.getString("name")%></td>
-
-<td><%=rsHotel.getString("persons")%></td>
-
-<td><%=rsHotel.getString("price")%></td>
-
-<td><%=rsHotel.getString("status")%></td>
-
+<td><%=rs.getString("username")%></td>
+<td><%=rs.getString("name")%></td>
+<td><%=rs.getString("persons")%></td>
+<td><%=rs.getString("price")%></td>
+<td><%=rs.getString("status")%></td>
 </tr>
 
 <%
-
 }
-
-rsHotel.close();
-st3.close();
-con3.close();
 
 }catch(Exception e){
-
-out.println(e);
-
-}
-
 %>
-</table>
+<tr><td colspan="5"><%=e.getMessage()%></td></tr>
+<%
+}
+%>
 
-<br><br>
+</table>
+</div>
 
 <a href="adminBookedHotels.jsp"
-style="
-background:#16a085;
-color:white;
-padding:12px 20px;
-text-decoration:none;
-border-radius:6px;
-font-weight:bold;
-">
+class="view-btn" style="background:#16a085;">
 View All Hotel Bookings
 </a>
+
+</div>
+
+
+<!-- LATEST USER RATINGS -->
+
+<div class="section">
+
 <hr style="margin:40px 0;">
 
 <h2>Latest User Ratings</h2>
 
-<table border="1" cellpadding="10" cellspacing="0"
-style="width:100%;background:white;border-collapse:collapse;">
+<div class="table-container">
+<table>
 
-<tr style="background:#9b59b6;color:white;">
-
+<tr style="background:#9b59b6;">
 <th>Username</th>
 <th>Package</th>
 <th>Rating</th>
 <th>Comment</th>
-
 </tr>
+
 <%
-
-try{
-
-Class.forName("com.mysql.cj.jdbc.Driver");
-
-Connection con4=DriverManager.getConnection(
+try(Connection con=DriverManager.getConnection(
 "jdbc:mysql://localhost:3306/travelmanagementsystem",
-"root",
-"Mysql@1234"
+"root","Mysql@1234"
 );
+Statement st=con.createStatement();
+ResultSet rs=st.executeQuery(
+"SELECT username,package,rating,comment " +
+"FROM rating ORDER BY id DESC LIMIT 10"
+)){
 
-Statement st4=con4.createStatement();
-
-ResultSet rsRating=st4.executeQuery(
-
-"SELECT username,package,rating,comment FROM rating ORDER BY id DESC LIMIT 10"
-
-);
-
-while(rsRating.next()){
-
+while(rs.next()){
 %>
 
 <tr>
-
-<td><%=rsRating.getString("username")%></td>
-
-<td><%=rsRating.getString("package")%></td>
-
-<td><%=rsRating.getString("rating")%></td>
-
-<td><%=rsRating.getString("comment")%></td>
-
+<td><%=rs.getString("username")%></td>
+<td><%=rs.getString("package")%></td>
+<td><%=rs.getString("rating")%></td>
+<td><%=rs.getString("comment")%></td>
 </tr>
 
 <%
-
 }
-
-rsRating.close();
-st4.close();
-con4.close();
 
 }catch(Exception e){
-
-out.println(e);
-
+%>
+<tr><td colspan="4"><%=e.getMessage()%></td></tr>
+<%
 }
-
 %>
 
 </table>
-
-<br><br>
+</div>
 
 <a href="viewRatings.jsp"
-style="
-background:#9b59b6;
-color:white;
-padding:12px 20px;
-text-decoration:none;
-border-radius:6px;
-font-weight:bold;
-">
+class="view-btn" style="background:#9b59b6;">
 View All Ratings
 </a>
+
+</div>
+
+
+<!-- LATEST REGISTERED USERS -->
+
+<div class="section">
+
 <hr style="margin:40px 0;">
 
 <h2>Latest Registered Users</h2>
 
-<table border="1" cellpadding="10" cellspacing="0"
-style="width:100%;background:white;border-collapse:collapse;">
+<div class="table-container">
+<table>
 
-<tr style="background:#2ecc71;color:white;">
-    <th>Username</th>
-    <th>Email</th>
-    <th>Role</th>
+<tr style="background:#2ecc71;">
+<th>Username</th>
+<th>Email</th>
+<th>Role</th>
 </tr>
 
 <%
-
-try{
-
-Class.forName("com.mysql.cj.jdbc.Driver");
-
-Connection con5=DriverManager.getConnection(
+try(Connection con=DriverManager.getConnection(
 "jdbc:mysql://localhost:3306/travelmanagementsystem",
-"root",
-"Mysql@1234"
+"root","Mysql@1234"
 );
-
-Statement st5=con5.createStatement();
-
-ResultSet rsUser=st5.executeQuery(
-
+Statement st=con.createStatement();
+ResultSet rs=st.executeQuery(
 "SELECT username,email,role FROM users ORDER BY username LIMIT 10"
+)){
 
-);
-
-while(rsUser.next()){
-
+while(rs.next()){
 %>
 
 <tr>
-
-<td><%=rsUser.getString("username")%></td>
-
-<td><%=rsUser.getString("email")%></td>
-
-<td><%=rsUser.getString("role")%></td>
-
+<td><%=rs.getString("username")%></td>
+<td><%=rs.getString("email")%></td>
+<td><%=rs.getString("role")%></td>
 </tr>
 
 <%
-
 }
-
-con5.close();
 
 }catch(Exception e){
-
-out.println(e);
-
+%>
+<tr><td colspan="3"><%=e.getMessage()%></td></tr>
+<%
 }
-
 %>
 
 </table>
-
-<br>
+</div>
 
 <a href="viewCustomer.jsp"
-style="
-background:#2ecc71;
-color:white;
-padding:12px 20px;
-text-decoration:none;
-border-radius:6px;
-font-weight:bold;
-">
+class="view-btn" style="background:#2ecc71;">
 View All Users
 </a>
 
 </div>
 
+</div>
 </div>
 
 </body>

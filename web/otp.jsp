@@ -1,105 +1,209 @@
-<%@ page contentType="text/html; charset=UTF-8" %>
+
+<%@ page language="java" contentType="text/html; charset=UTF-8"
+    pageEncoding="UTF-8"%>
 <!DOCTYPE html>
 <html>
 <head>
-    <title>OTP Verification</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Email OTP Verification | Travel Management</title>
 
-    <!-- Google Font -->
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
 
-    <style>
-        body {
-            margin: 0;
-            font-family: 'Roboto', sans-serif;
-            background: linear-gradient(to right, #00c6ff, #0072ff);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-        }
+body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(135deg, #071b36, #075985, #0ea5a4);
+    padding: 20px;
+}
 
-        .box {
-            background: #fff;
-            padding: 30px 40px;
-            border-radius: 12px;
-            width: 350px;
-            text-align: center;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
-        }
+.container {
+    width: 100%;
+    max-width: 430px;
+    background: #ffffff;
+    border-radius: 22px;
+    padding: 40px 35px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+    animation: fadeIn 0.7s ease;
+}
 
-        h2 {
-            color: #0072ff;
-            margin-bottom: 10px;
-        }
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(25px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
 
-        .otp-show {
-            background: #f1f7ff;
-            padding: 10px;
-            border-radius: 6px;
-            margin: 15px 0;
-            font-weight: bold;
-            color: #333;
-        }
+.logo {
+    width: 75px;
+    height: 75px;
+    margin: 0 auto 22px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #0284c7, #06b6d4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 35px;
+    color: white;
+    box-shadow: 0 8px 20px rgba(2, 132, 199, 0.3);
+}
 
-        input {
-            width: 100%;
-            padding: 12px;
-            margin-top: 10px;
-            border-radius: 8px;
-            border: 1px solid #ccc;
-            font-size: 16px;
-            text-align: center;
-            letter-spacing: 3px;
-        }
+h2 {
+    color: #102a43;
+    font-size: 27px;
+    margin-bottom: 12px;
+    font-weight: 700;
+}
 
-        button {
-            width: 100%;
-            padding: 12px;
-            margin-top: 15px;
-            background: #0072ff;
-            color: #fff;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 16px;
-            transition: 0.3s;
-        }
+.subtitle {
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.7;
+    margin-bottom: 28px;
+}
 
-        button:hover {
-            background: #005bb5;
-        }
+.otp-label {
+    display: block;
+    text-align: left;
+    color: #334155;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
 
-        .note {
-            font-size: 13px;
-            color: #777;
-            margin-top: 10px;
-        }
-    </style>
+input {
+    width: 100%;
+    padding: 16px;
+    border: 2px solid #dbeafe;
+    border-radius: 12px;
+    outline: none;
+    font-size: 25px;
+    font-weight: 700;
+    letter-spacing: 12px;
+    text-align: center;
+    color: #075985;
+    transition: 0.3s;
+}
+
+input:focus {
+    border-color: #0284c7;
+    box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.12);
+}
+
+input::placeholder {
+    color: #cbd5e1;
+    letter-spacing: 8px;
+}
+
+.hint {
+    color: #94a3b8;
+    font-size: 12px;
+    margin-top: 10px;
+    margin-bottom: 25px;
+}
+
+button {
+    width: 100%;
+    padding: 15px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #0284c7, #06b6d4);
+    color: white;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.3s;
+    box-shadow: 0 7px 18px rgba(2, 132, 199, 0.25);
+}
+
+button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 22px rgba(2, 132, 199, 0.35);
+}
+
+.footer {
+    margin-top: 28px;
+    padding-top: 18px;
+    border-top: 1px solid #e2e8f0;
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+.footer span {
+    color: #0284c7;
+    font-weight: 600;
+}
+
+@media (max-width: 480px) {
+    .container {
+        padding: 32px 22px;
+    }
+
+    h2 {
+        font-size: 23px;
+    }
+}
+</style>
 </head>
 
 <body>
-    
-     <%@ include file="backButton.jsp" %>
 
-<div class="box">
+<div class="container">
 
-    <h2>OTP Verification</h2>
-    <p>Enter the OTP sent to your account</p>
-
-    <%
-    Integer otp = (Integer) session.getAttribute("otp");
-    %>
-
-    <div class="otp-show">
-        Your OTP: <%= otp %>
+    <div class="logo">
+        ✈
     </div>
 
+    <h2>Verify Your Email</h2>
+
+    <p class="subtitle">
+        Almost there! We've sent a 6-digit verification code
+        to your registered email address.
+        Please enter the code below to confirm your booking.
+    </p>
+
     <form action="VerifyOtpServlet" method="post">
-        <input type="text" name="userOtp" placeholder="Enter OTP" required>
-        <button type="submit">Verify OTP</button>
+
+        <label class="otp-label">Enter Your 6-Digit OTP</label>
+
+        <input type="text"
+               name="userOtp"
+               placeholder="000000"
+               inputmode="numeric"
+               maxlength="6"
+               pattern="[0-9]{6}"
+               autocomplete="one-time-code"
+               required>
+
+        <p class="hint">
+            Your verification code is valid for 5 minutes.
+        </p>
+
+        <button type="submit">
+            Verify & Confirm Booking →
+        </button>
+
     </form>
 
-    <p class="note">Please enter correct OTP to Request Send Successfully To Administer</p>
+    <div class="footer">
+        <span>✈ Travel Management System</span>
+        <p style="margin-top: 7px;">
+            Secure Booking • Safe Travel • Happy Journey
+        </p>
+    </div>
 
 </div>
 

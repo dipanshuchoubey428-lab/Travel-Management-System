@@ -1,1504 +1,817 @@
-<%@ page contentType="text/html; charset=UTF-8"%>
+
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ page import="java.util.*"%>
 
+<%!
+    public static class Pack {
+        public String name, hotel, city, description, price, image, days;
+        public String[] features;
+
+        public Pack(String name, String hotel, String city,
+                    String description, String price, String image,
+                    String days, String[] features) {
+            this.name = name;
+            this.hotel = hotel;
+            this.city = city;
+            this.description = description;
+            this.price = price;
+            this.image = image;
+            this.days = days;
+            this.features = features;
+        }
+    }
+
+    public String escapeHtml(String value) {
+        if (value == null) return "";
+        return value.replace("&", "&amp;")
+                    .replace("<", "&lt;")
+                    .replace(">", "&gt;")
+                    .replace("\"", "&quot;")
+                    .replace("'", "&#39;");
+    }
+%>
+
 <%
-String search=request.getParameter("search");
-String filter=request.getParameter("filter");
+String search = request.getParameter("search");
+String filter = request.getParameter("filter");
 
-if(search==null)
-search="";
+if (search == null) search = "";
+if (filter == null) filter = "";
 
-if(filter==null)
-filter="";
+String safeSearch = search.trim();
 %>
 
 <!DOCTYPE html>
-
-<html>
-
+<html lang="en">
 <head>
-
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Explore Packages | Travel Management System</title>
+<title>Explore Travel Packages | Travel Management System</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
-
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-
-<link rel="stylesheet"
-href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
 
 <style>
-
-*{
-margin:0;
-padding:0;
-box-sizing:border-box;
-font-family:'Poppins',sans-serif;
+:root {
+    --primary: #087f8c;
+    --primary-dark: #06636d;
+    --navy: #102a43;
+    --text: #243447;
+    --muted: #64748b;
+    --background: #f5f7fa;
+    --border: #e6ebf1;
+    --success: #16845b;
 }
 
-html{
-scroll-behavior:smooth;
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
 }
 
-body{
+html { scroll-behavior: smooth; }
 
-background:
-linear-gradient(
-135deg,
-#081120,
-#0f172a,
-#132238,
-#081120);
-
-background-size:400% 400%;
-
-animation:bgMove 18s ease infinite;
-
-min-height:100vh;
-
-overflow-x:hidden;
-
-color:white;
-
+body {
+    font-family: 'Inter', sans-serif;
+    background: var(--background);
+    color: var(--text);
+    overflow-x: hidden;
 }
 
-@keyframes bgMove{
-
-0%{
-background-position:0% 50%;
-}
-
-50%{
-background-position:100% 50%;
-}
-
-100%{
-background-position:0% 50%;
-}
-
-}
-
-a{
-text-decoration:none;
-color:inherit;
-}
-
-.hero{
-
-width:100%;
-
-height:380px;
-
-border-radius:30px;
-
-position:relative;
-
-overflow:hidden;
-
-margin-bottom:45px;
-
-box-shadow:
-0 25px 50px rgba(0,0,0,.45);
-
-background:
-linear-gradient(
-rgba(0,0,0,.45),
-rgba(0,0,0,.55)
-),
-
-url(images/package1.jpg);
-
-background-size:cover;
-
-background-position:center;
-
-display:flex;
-
-justify-content:center;
-
-align-items:center;
-
-text-align:center;
-
-}
-
-.hero::before{
-
-content:"";
-
-position:absolute;
-
-inset:0;
-
-background:
-
-linear-gradient(
-135deg,
-rgba(14,165,233,.25),
-rgba(37,99,235,.18),
-rgba(255,255,255,0));
-
-}
-
-.hero-content{
-
-position:relative;
-
-z-index:2;
-
-padding:20px;
-
-}
-
-.hero h1{
-
-font-size:56px;
-
-font-weight:800;
-
-letter-spacing:1px;
-
-margin-bottom:15px;
-
-text-shadow:
-0 8px 25px rgba(0,0,0,.5);
-
-}
-
-.hero p{
-
-font-size:18px;
-
-opacity:.95;
-
-max-width:900px;
-
-margin:auto;
-
-line-height:32px;
-
-}
-
-.search-panel{
-
-width:95%;
-
-max-width:1180px;
-
-margin:auto;
-
-margin-top:-60px;
-
-margin-bottom:45px;
-
-background:rgba(255,255,255,.08);
-
-backdrop-filter:blur(20px);
-
-border:1px solid rgba(255,255,255,.12);
-
-border-radius:25px;
-
-padding:30px;
-
-box-shadow:
-0 20px 45px rgba(0,0,0,.35);
-
-position:relative;
-
-z-index:5;
-
-}
-
-.search-panel form{
-
-display:flex;
-
-justify-content:center;
-
-align-items:center;
-
-gap:20px;
-
-flex-wrap:wrap;
-
-}
-
-.search-panel input{
-
-width:320px;
-
-padding:16px 18px;
-
-border:none;
-
-outline:none;
-
-border-radius:14px;
-
-background:white;
-
-font-size:15px;
-
-transition:.35s;
-
-}
-
-.search-panel input:focus{
-
-transform:scale(1.03);
-
-box-shadow:
-0 0 0 4px rgba(59,130,246,.35);
-
-}
-
-.search-panel select{
-
-width:250px;
-
-padding:16px;
-
-border:none;
-
-outline:none;
-
-border-radius:14px;
-
-background:white;
-
-font-size:15px;
-
-transition:.35s;
-
-}
-
-.search-panel select:focus{
-
-transform:scale(1.03);
-
-box-shadow:
-0 0 0 4px rgba(59,130,246,.35);
-
-}
-
-.search-btn{
-
-padding:16px 32px;
-
-border:none;
-
-border-radius:14px;
-
-cursor:pointer;
-
-font-size:15px;
-
-font-weight:700;
-
-color:white;
-
-background:
-
-linear-gradient(
-135deg,
-#0ea5e9,
-#2563eb);
-
-transition:.35s;
-
-}
-
-.search-btn:hover{
-
-transform:translateY(-3px);
-
-box-shadow:
-0 12px 30px rgba(37,99,235,.45);
-
-}
-/* ===========================
-   PACKAGE SECTION
-=========================== */
-
-.container{
-
-    width:95%;
-    max-width:1400px;
-    margin:auto;
-
-}
-
-.section-title{
-
-    text-align:center;
-    margin-bottom:40px;
-
-}
-
-.section-title h2{
-
-    font-size:42px;
-    font-weight:700;
-    color:#fff;
-    margin-bottom:10px;
-
-}
-
-.section-title p{
-
-    color:#cbd5e1;
-    font-size:17px;
-
-}
-
-/* GRID */
-
-.packages{
-
-    display:grid;
-
-    grid-template-columns:
-    repeat(auto-fit,minmax(340px,1fr));
-
-    gap:35px;
-
-    margin-bottom:60px;
-
-}
-
-/* CARD */
-
-.card{
-
-    position:relative;
-
-    overflow:hidden;
-
-    border-radius:25px;
-
+a { text-decoration: none; }
+
+button, input, select { font: inherit; }
+
+.hero {
+    min-height: 440px;
+    margin: 20px 24px 0;
+    border-radius: 24px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: white;
     background:
-    rgba(255,255,255,.08);
-
-    backdrop-filter:blur(15px);
-
-    border:
-    1px solid rgba(255,255,255,.10);
-
-    transition:.40s;
-
-    box-shadow:
-    0 15px 35px rgba(0,0,0,.35);
-
+        linear-gradient(90deg, rgba(7,24,39,.78), rgba(7,24,39,.28)),
+        linear-gradient(rgba(7,24,39,.12), rgba(7,24,39,.4)),
+        url('images/package1.jpg') center/cover no-repeat;
+    box-shadow: 0 18px 45px rgba(15, 35, 55, .15);
 }
 
-.card:hover{
-
-    transform:
-    translateY(-12px);
-
-    box-shadow:
-    0 25px 45px rgba(0,0,0,.45);
-
+.hero-content {
+    max-width: 900px;
+    padding: 45px 24px 90px;
+    position: relative;
+    z-index: 1;
 }
 
-/* IMAGE */
-
-.card-image{
-
-    position:relative;
-
-    overflow:hidden;
-
+.hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    margin-bottom: 22px;
+    border: 1px solid rgba(255,255,255,.38);
+    border-radius: 30px;
+    background: rgba(255,255,255,.13);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .4px;
+    backdrop-filter: blur(8px);
 }
 
-.card-image img{
-
-    width:100%;
-    height:240px;
-
-    object-fit:cover;
-
-    transition:.5s;
-
+.hero h1 {
+    font-family: 'Poppins', sans-serif;
+    font-size: clamp(34px, 5vw, 58px);
+    line-height: 1.2;
+    letter-spacing: -.8px;
+    margin-bottom: 20px;
+    font-weight: 800;
 }
 
-.card:hover img{
-
-    transform:scale(1.08);
-
+.hero p {
+    max-width: 720px;
+    margin: auto;
+    font-size: 16px;
+    line-height: 1.9;
+    color: #edf5fb;
 }
 
-/* OFFER */
-
-.offer{
-
-    position:absolute;
-
-    top:18px;
-    left:18px;
-
-    background:#ef4444;
-
-    color:white;
-
-    padding:8px 16px;
-
-    border-radius:30px;
-
-    font-size:13px;
-
-    font-weight:600;
-
-    box-shadow:
-    0 8px 20px rgba(0,0,0,.35);
-
+.hero-stats {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 28px;
+    margin-top: 28px;
+    font-size: 13px;
+    color: #fff;
 }
 
-/* RATING */
-
-.rating{
-
-    position:absolute;
-
-    right:18px;
-    top:18px;
-
-    background:#fff;
-
-    color:#f59e0b;
-
-    padding:8px 14px;
-
-    border-radius:30px;
-
-    font-weight:700;
-
+.hero-stats span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
 }
 
-/* CONTENT */
+.hero-stats i { color: #83e5d5; }
 
-.card-content{
-
-    padding:25px;
-
+.search-panel {
+    width: min(1120px, calc(100% - 48px));
+    margin: -54px auto 65px;
+    padding: 24px;
+    position: relative;
+    z-index: 3;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: 0 18px 45px rgba(15, 35, 55, .10);
 }
 
-.card-content h3{
-
-    color:white;
-
-    font-size:28px;
-
-    margin-bottom:10px;
-
+.search-heading {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    color: var(--navy);
 }
 
-.location{
-
-    color:#60a5fa;
-
-    margin-bottom:15px;
-
-    font-size:15px;
-
+.search-panel form {
+    display: grid;
+    grid-template-columns: minmax(200px, 1fr) 245px auto;
+    gap: 14px;
 }
 
-.description{
-
-    color:#d1d5db;
-
-    line-height:28px;
-
-    margin-bottom:18px;
-
-}
-
-/* FEATURES */
-
-.features{
-
-    display:grid;
-
-    grid-template-columns:repeat(2,1fr);
-
-    gap:10px;
-
-    margin-bottom:20px;
-
-}
-
-.features div{
-
-    background:
-    rgba(255,255,255,.08);
-
-    border-radius:10px;
-
-    padding:10px;
-
-    color:#fff;
-
-    font-size:14px;
-
-}
-
-/* PRICE */
-
-.price-row{
-
-    display:flex;
-
-    justify-content:space-between;
-
-    align-items:center;
-
-    margin-top:20px;
-
-}
-
-.price{
-
-    font-size:34px;
-
-    color:#22c55e;
-
-    font-weight:700;
-
-}
-
-.price small{
-
-    font-size:14px;
-
-    color:#cbd5e1;
-
-}
-
-/* BUTTON */
-
-.book-btn{
-
-    background:
-
-    linear-gradient(
-    135deg,
-    #22c55e,
-    #16a34a);
-
-    color:white;
-
-    padding:14px 25px;
-
-    border-radius:12px;
-
-    font-weight:700;
-
-    transition:.35s;
-
-    display:inline-block;
-
-}
-
-.book-btn:hover{
-
-    transform:translateY(-3px);
-
-    box-shadow:
-    0 10px 25px rgba(34,197,94,.40);
-
-}
-
-/* FOOTER */
-
-.footer{
-
-    text-align:center;
-
-    padding:30px;
-
-    color:#94a3b8;
-
-    font-size:15px;
-
-}
-
-/* RESPONSIVE */
-
-@media(max-width:900px){
-
-.hero{
-
-height:320px;
-
-}
-
-.hero h1{
-
-font-size:38px;
-
-}
-
-.search-panel{
-
-margin-top:-40px;
-
-padding:20px;
-
+.input-wrap { position: relative; }
+
+.input-wrap i {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #8391a2;
 }
 
 .search-panel input,
-.search-panel select,
-.search-btn{
-
-width:100%;
-
+.search-panel select {
+    width: 100%;
+    min-height: 52px;
+    border: 1px solid #dce4ec;
+    border-radius: 10px;
+    padding: 0 15px;
+    color: var(--text);
+    background: #fff;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
 }
 
-.section-title h2{
+.search-panel input { padding-left: 44px; }
 
-font-size:34px;
-
+.search-panel input:focus,
+.search-panel select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(8,127,140,.12);
 }
 
-.packages{
-
-grid-template-columns:1fr;
-
+.search-btn {
+    min-height: 52px;
+    padding: 0 26px;
+    border: none;
+    border-radius: 10px;
+    color: white;
+    background: var(--primary);
+    cursor: pointer;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    transition: background .2s, transform .2s;
 }
 
+.search-btn:hover {
+    background: var(--primary-dark);
+    transform: translateY(-1px);
 }
 
-@media(max-width:600px){
-
-.hero{
-
-height:280px;
-
+.container {
+    width: min(1400px, calc(100% - 48px));
+    margin: 0 auto;
 }
 
-.hero h1{
-
-font-size:30px;
-
+.section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: 20px;
+    margin-bottom: 28px;
 }
 
-.hero p{
-
-font-size:15px;
-line-height:28px;
-
+.eyebrow {
+    color: var(--primary);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-weight: 800;
+    margin-bottom: 10px;
 }
 
-.card-content h3{
-
-font-size:22px;
-
+.section-heading h2 {
+    font-family: 'Poppins', sans-serif;
+    color: var(--navy);
+    font-size: clamp(27px, 3vw, 36px);
+    line-height: 1.3;
+    margin-bottom: 9px;
 }
 
-.price{
-
-font-size:28px;
-
+.section-heading p {
+    color: var(--muted);
+    line-height: 1.7;
+    font-size: 14px;
 }
 
-.features{
-
-grid-template-columns:1fr;
-
+.result-count {
+    white-space: nowrap;
+    color: var(--muted);
+    font-size: 13px;
+    padding-bottom: 5px;
 }
 
+.packages {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 26px;
+    margin-bottom: 70px;
 }
 
+.card {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 17px;
+    overflow: hidden;
+    box-shadow: 0 7px 22px rgba(15, 35, 55, .045);
+    transition: transform .25s ease, box-shadow .25s ease;
+}
+
+.card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 18px 38px rgba(15, 35, 55, .12);
+}
+
+.card-image {
+    height: 225px;
+    position: relative;
+    overflow: hidden;
+    background: #dfe8ef;
+}
+
+.card-image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .5s ease;
+}
+
+.card:hover .card-image img { transform: scale(1.055); }
+
+.offer {
+    position: absolute;
+    left: 15px;
+    top: 15px;
+    background: #fff;
+    color: #b54727;
+    border-radius: 7px;
+    padding: 8px 11px;
+    font-size: 11px;
+    font-weight: 800;
+    box-shadow: 0 3px 12px rgba(0,0,0,.12);
+}
+
+.rating {
+    position: absolute;
+    right: 15px;
+    top: 15px;
+    background: rgba(255,255,255,.96);
+    color: #263746;
+    border-radius: 7px;
+    padding: 8px 10px;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.rating i { color: #f4a623; margin-right: 4px; }
+
+.card-content {
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.card-content h3 {
+    color: var(--navy);
+    font-family: 'Poppins', sans-serif;
+    font-size: 20px;
+    line-height: 1.45;
+    margin-bottom: 12px;
+}
+
+.hotel-name {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    color: #526579;
+    font-size: 12px;
+    line-height: 1.7;
+    margin-bottom: 8px;
+}
+
+.hotel-name i {
+    color: var(--primary);
+    margin-top: 4px;
+}
+
+.location {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--primary);
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 14px;
+}
+
+.description {
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.85;
+    margin-bottom: 19px;
+}
+
+.features {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    margin-bottom: 20px;
+}
+
+.features div {
+    min-width: 0;
+    padding: 10px 9px;
+    border-radius: 8px;
+    background: #f5f8fa;
+    border: 1px solid #edf1f5;
+    color: #43566a;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.duration {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #526579;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 13px 0;
+    border-top: 1px solid #edf1f5;
+    margin-top: auto;
+}
+
+.duration i { color: var(--primary); }
+
+.price-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 16px;
+    border-top: 1px solid #edf1f5;
+}
+
+.price-label {
+    color: #7b8998;
+    font-size: 11px;
+    margin-bottom: 4px;
+}
+
+.price {
+    color: var(--navy);
+    font-size: 25px;
+    font-weight: 800;
+    letter-spacing: -.5px;
+}
+
+.price small {
+    font-size: 11px;
+    font-weight: 500;
+    color: #718096;
+    letter-spacing: 0;
+}
+
+.book-btn {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: var(--primary);
+    color: white;
+    padding: 13px 15px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 800;
+    transition: background .2s, transform .2s;
+}
+
+.book-btn:hover {
+    background: var(--primary-dark);
+    transform: translateY(-2px);
+}
+
+.no-results {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 65px 20px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+}
+
+.no-results i {
+    font-size: 42px;
+    color: #94a3b8;
+    margin-bottom: 18px;
+}
+
+.no-results h3 {
+    color: var(--navy);
+    font-size: 22px;
+    margin-bottom: 9px;
+}
+
+.no-results p {
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 22px;
+}
+
+.reset-btn {
+    display: inline-block;
+    padding: 11px 20px;
+    border-radius: 9px;
+    background: var(--primary);
+    color: white;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.footer {
+    background: #102a43;
+    color: #d4e0eb;
+    text-align: center;
+    padding: 36px 20px;
+}
+
+.footer h3 {
+    color: white;
+    font-family: 'Poppins', sans-serif;
+    font-size: 19px;
+    margin-bottom: 10px;
+}
+
+.footer p {
+    color: #bdcbd9;
+    font-size: 12px;
+    line-height: 1.9;
+    margin-top: 5px;
+}
+
+.footer .copyright {
+    margin-top: 18px;
+    padding-top: 17px;
+    border-top: 1px solid rgba(255,255,255,.12);
+}
+
+@media (max-width: 1100px) {
+    .packages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .search-panel form { grid-template-columns: 1fr 220px auto; }
+}
+
+@media (max-width: 760px) {
+    .hero { min-height: 370px; margin: 12px 12px 0; border-radius: 17px; }
+    .hero-content { padding: 35px 18px 75px; }
+    .hero p { font-size: 14px; }
+    .hero-stats { gap: 13px 20px; }
+    .search-panel { width: calc(100% - 28px); margin-top: -45px; padding: 19px; margin-bottom: 48px; }
+    .search-panel form { grid-template-columns: 1fr; }
+    .container { width: calc(100% - 28px); }
+    .section-heading { align-items: flex-start; flex-direction: column; gap: 10px; }
+    .packages { grid-template-columns: 1fr; gap: 20px; }
+    .card-image { height: 235px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
 </style>
-
 </head>
 
 <body>
 
 <%@ include file="backButton.jsp" %>
-<!-- ================= HERO SECTION ================= -->
 
-<div class="hero">
-
+<section class="hero">
     <div class="hero-content">
+        <div class="hero-tag">
+            <i class="fa-solid fa-compass"></i>
+            YOUR NEXT JOURNEY STARTS HERE
+        </div>
 
-        <h1>Explore India's Best Travel Packages</h1>
+        <h1>Discover India.<br>Travel Beautifully.</h1>
 
         <p>
-            Discover luxury hotels, premium destinations, unforgettable experiences,
-            and book your dream vacation at the best prices.
+            Explore handpicked destinations, discover memorable experiences
+            and find the right travel package for your next holiday.
         </p>
 
+        <div class="hero-stats">
+            <span><i class="fa-solid fa-location-dot"></i> Incredible destinations</span>
+            <span><i class="fa-solid fa-hotel"></i> Premium stays</span>
+            <span><i class="fa-solid fa-route"></i> Memorable journeys</span>
+        </div>
+    </div>
+</section>
+
+<section class="search-panel">
+    <div class="search-heading">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        Find your perfect package
     </div>
 
-</div>
+    <form method="get" action="viewPackage.jsp">
+        <div class="input-wrap">
+            <i class="fa-solid fa-location-dot"></i>
+            <input
+                type="search"
+                name="search"
+                placeholder="Search package, hotel or city"
+                value="<%=escapeHtml(safeSearch)%>"
+                aria-label="Search package, hotel or city">
+        </div>
 
-<!-- ================= SEARCH PANEL ================= -->
-
-<div class="search-panel">
-
-    <form method="get">
-
-        <input
-            type="text"
-            name="search"
-            placeholder="🔍 Search Package or City..."
-            value="<%= search %>">
-
-        <select name="filter">
-
-            <option value="">Sort By Price</option>
-
-            <option value="low"
-                <%= "low".equals(filter) ? "selected" : "" %>>
-                Price : Low to High
+        <select name="filter" aria-label="Sort packages by price">
+            <option value="">Sort by price</option>
+            <option value="low" <%= "low".equals(filter) ? "selected" : "" %>>
+                Price: Low to High
             </option>
-
-            <option value="high"
-                <%= "high".equals(filter) ? "selected" : "" %>>
-                Price : High to Low
+            <option value="high" <%= "high".equals(filter) ? "selected" : "" %>>
+                Price: High to Low
             </option>
-
         </select>
 
-        <button class="search-btn">
-            <i class="fa-solid fa-magnifying-glass"></i>
-            Search
+        <button class="search-btn" type="submit">
+            <i class="fa-solid fa-magnifying-glass"></i> Search
         </button>
-
     </form>
+</section>
 
-</div>
-
-<!-- ================= TITLE ================= -->
-
-<div class="container">
-
-    <div class="section-title">
-
-        <h2>Premium Travel Packages</h2>
-
-        <p>
-            Handpicked luxury hotels and amazing destinations across India.
-        </p>
-
-    </div>
-
-    <div class="packages">
+<main class="container">
 
 <%
-
-class Pack{
-
-    String name;
-    String hotel;
-    String city;
-    String description;
-    String price;
-    String image;
-    String days;
-
-    Pack(
-        String name,
-        String hotel,
-        String city,
-        String description,
-        String price,
-        String image,
-        String days){
-
-        this.name=name;
-        this.hotel=hotel;
-        this.city=city;
-        this.description=description;
-        this.price=price;
-        this.image=image;
-        this.days=days;
-
-    }
-
-}
-
-
-/* ================= PACKAGE DATA ================= */
-
-Pack[] packs={
-
-
-new Pack(
-
-"Delhi Royal Package",
-
-"Taj Palace Hotel Delhi",
-
-"Delhi",
-
-"Luxury stay at Taj Palace Delhi with city sightseeing, premium rooms, breakfast and airport pickup facility.",
-
-"10500",
-
-"package1.jpg",
-
-"6 Days / 5 Nights"
-
-),
-
-
-
-new Pack(
-
-"Mumbai Luxury Package",
-
-"Taj Hotel Mumbai",
-
-"Mumbai",
-
-"Experience Mumbai luxury stay with Marine Drive visit, premium dining and beautiful city tour.",
-
-"12600",
-
-"package2.jpg",
-
-"4 Days / 3 Nights"
-
-),
-
-
-
-new Pack(
-
-"Udaipur Palace Package",
-
-"The Oberoi Udaivilas Hotel Udaipur",
-
-"Udaipur",
-
-"Royal palace experience with lake view rooms, heritage sightseeing and luxury services.",
-
-"5000",
-
-"package3.jpg",
-
-"6 Days / 5 Nights"
-
-),
-
-
-
-new Pack(
-
-"Jaipur Heritage Package",
-
-"Rambagh Palace Hotel Jaipur",
-
-"Jaipur",
-
-"Explore Rajasthan culture with palace stay, forts, local sightseeing and royal hospitality.",
-
-"12090",
-
-"package2.jpg",
-
-"5 Days / 4 Nights"
-
-),
-
-
-
-new Pack(
-
-"Agra Taj View Package",
-
-"The Oberoi Amarvilas Hotel Agra",
-
-"Agra",
-
-"Enjoy Taj Mahal view luxury room, heritage places and unforgettable Agra experience.",
-
-"9000",
-
-"package3.jpg",
-
-"8 Days / 7 Nights"
-
-),
-
-
-
-new Pack(
-
-"Bengaluru Business Package",
-
-"The Oberoi Hotel Bengaluru",
-
-"Bengaluru",
-
-"Premium business class stay with city tour and luxury hotel facilities.",
-
-"17000",
-
-"package1.jpg",
-
-"9 Days / 8 Nights"
-
-),
-
-
-
-new Pack(
-
-"Kolkata Heritage Package",
-
-"The Oberoi Grand Hotel Kolkata",
-
-"Kolkata",
-
-"Discover Kolkata heritage locations with luxury stay and premium hospitality.",
-
-"8500",
-
-"package3.jpg",
-
-"3 Days / 2 Nights"
-
-),
-
-
-
-new Pack(
-
-"Chennai Luxury Package",
-
-"ITC Grand Chola Hotel Chennai",
-
-"Chennai",
-
-"Luxury Chennai tour with beach visit, cultural places and premium hotel services.",
-
-"11000",
-
-"package1.jpg",
-
-"12 Days / 11 Nights"
-
-),
-
-
-
-new Pack(
-
-"Hyderabad Palace Package",
-
-"Taj Falaknuma Palace Hotel Hyderabad",
-
-"Hyderabad",
-
-"Royal palace stay with Charminar visit, food tour and historical sightseeing.",
-
-"11800",
-
-"package2.jpg",
-
-"3 Days / 2 Nights"
-
-),
-
-
-
-new Pack(
-
-"Kochi Backwater Package",
-
-"Brunton Boatyard Hotel Kochi",
-
-"Kochi",
-
-"Beautiful Kerala experience with backwater cruise, luxury stay and local sightseeing.",
-
-"13000",
-
-"package1.jpg",
-
-"7 Days / 6 Nights"
-
-)
-
-
+Pack[] packs = {
+    new Pack("Delhi Royal Package", "Taj Palace Hotel Delhi", "Delhi",
+        "Luxury stay at Taj Palace Delhi with city sightseeing, premium rooms, breakfast and airport pickup facility.",
+        "10500", "package1.jpg", "6 Days / 5 Nights",
+        new String[]{"🏨 5-Star Luxury Hotel","🚖 Airport Pickup","🍽 Complimentary Breakfast","📶 Free WiFi","🕌 India Gate Tour","🏛 Red Fort Visit","🛍 Chandni Chowk Shopping"}),
+
+    new Pack("Mumbai Luxury Package", "Taj Hotel Mumbai", "Mumbai",
+        "Experience Mumbai luxury stay with Marine Drive visit, premium dining and beautiful city tour.",
+        "12600", "package2.jpg", "4 Days / 3 Nights",
+        new String[]{"🏨 Sea View Hotel","🚖 Airport Pickup","🍽 Buffet Breakfast","📶 Free WiFi","🌊 Marine Drive","🚢 Gateway of India","🛍 Colaba Shopping"}),
+
+    new Pack("Udaipur Palace Package", "The Oberoi Udaivilas Hotel Udaipur", "Udaipur",
+        "Royal palace experience with lake view rooms, heritage sightseeing and luxury services.",
+        "5000", "package3.jpg", "6 Days / 5 Nights",
+        new String[]{"🏰 Palace Stay","🚖 Pickup Service","🍽 Royal Dinner","📶 Free WiFi","🚤 Lake Pichola Ride","📸 City Palace Tour","🌅 Sunset Point"}),
+
+    new Pack("Jaipur Heritage Package", "Rambagh Palace Hotel Jaipur", "Jaipur",
+        "Explore Rajasthan culture with palace stay, forts, local sightseeing and royal hospitality.",
+        "12090", "package2.jpg", "5 Days / 4 Nights",
+        new String[]{"🏰 Heritage Palace","🚖 Pickup Service","🍽 Breakfast Include","📶 Free WiFi","🏯 Amer Fort","🌬 Hawa Mahal","🛍 Bapu Bazaar"}),
+
+    new Pack("Agra Taj View Package", "The Oberoi Amarvilas Hotel Agra", "Agra",
+        "Enjoy Taj Mahal view luxury room, heritage places and unforgettable Agra experience.",
+        "9000", "package3.jpg", "8 Days / 7 Nights",
+        new String[]{"🏨 Taj View Room","🚖 Pickup Service","🍽 Breakfast Included","📶 Free WiFi","🕌 Taj Mahal","🏰 Agra Fort","🌇 Mehtab Bagh"}),
+
+    new Pack("Bengaluru Business Package", "The Oberoi Hotel Bengaluru", "Bengaluru",
+        "Premium business class stay with city tour and luxury hotel facilities.",
+        "17000", "package1.jpg", "9 Days / 8 Nights",
+        new String[]{"🏨 Business Lounge","🚖 Airport Pickup","🍽 Breakfast Buffet","📶 High Speed WiFi","🌳 Lalbagh Garden","🏛 Bangalore Palace","🛍 UB City Mall"}),
+
+    new Pack("Kolkata Heritage Package", "The Oberoi Grand Hotel Kolkata", "Kolkata",
+        "Discover Kolkata heritage locations with luxury stay and premium hospitality.",
+        "8500", "package3.jpg", "3 Days / 2 Nights",
+        new String[]{"🏨 Heritage Hotel","🚖 Pickup Service","🍽 Complimentary Breakfast","📶 Free WiFi","🏛 Victoria Memorial","🌉 Howrah Bridge","🛍 New Market"}),
+
+    new Pack("Chennai Luxury Package", "ITC Grand Chola Hotel Chennai", "Chennai",
+        "Luxury Chennai tour with beach visit, cultural places and premium hotel services.",
+        "11000", "package1.jpg", "12 Days / 11 Nights",
+        new String[]{"🏨 Premium Stay","🚖 Pickup Service","🍽 South Indian Breakfast","📶 Free WiFi","🏖 Marina Beach","🛕 Kapaleeshwar Temple","🛍 Phoenix Mall"}),
+
+    new Pack("Hyderabad Palace Package", "Taj Falaknuma Palace Hotel Hyderabad", "Hyderabad",
+        "Royal palace stay with Charminar visit, food tour and historical sightseeing.",
+        "11800", "package2.jpg", "3 Days / 2 Nights",
+        new String[]{"🏰 Palace Stay","🚖 Pickup Service","🍽 Hyderabadi Breakfast","📶 Free WiFi","🕌 Charminar","🏯 Golconda Fort","🍛 Famous Biryani"}),
+
+    new Pack("Kochi Backwater Package", "Brunton Boatyard Hotel Kochi", "Kochi",
+        "Beautiful Kerala experience with backwater cruise, luxury stay and local sightseeing.",
+        "13000", "package1.jpg", "7 Days / 6 Nights",
+        new String[]{"🏨 Waterfront Hotel","🚖 Pickup Service","🍽 Kerala Breakfast","📶 Free WiFi","🚤 Backwater Cruise","🌴 Fort Kochi","🐘 Cultural Show"})
 };
 
-
-
-/* ================= SORTING ================= */
-
-
-if("low".equals(filter)){
-
-
-Arrays.sort(
-packs,
-(a,b)->Integer.parseInt(a.price)
--
-Integer.parseInt(b.price)
-
-);
-
-
+if ("low".equals(filter)) {
+    Arrays.sort(packs, (a, b) ->
+        Integer.compare(Integer.parseInt(a.price), Integer.parseInt(b.price)));
+} else if ("high".equals(filter)) {
+    Arrays.sort(packs, (a, b) ->
+        Integer.compare(Integer.parseInt(b.price), Integer.parseInt(a.price)));
 }
 
+List<Pack> filteredPacks = new ArrayList<Pack>();
+String searchLower = safeSearch.toLowerCase(Locale.ROOT);
 
-
-if("high".equals(filter)){
-
-
-Arrays.sort(
-packs,
-(a,b)->Integer.parseInt(b.price)
--
-Integer.parseInt(a.price)
-
-);
-
-
+for (Pack p : packs) {
+    if (searchLower.isEmpty()
+        || p.name.toLowerCase(Locale.ROOT).contains(searchLower)
+        || p.city.toLowerCase(Locale.ROOT).contains(searchLower)
+        || p.hotel.toLowerCase(Locale.ROOT).contains(searchLower)) {
+        filteredPacks.add(p);
+    }
 }
-
-
-
-
-/* ================= DISPLAY LOOP ================= */
-
-
-for(Pack p:packs){
-
-
-if(
-!search.equals("")
-&&
-!p.name.toLowerCase()
-.contains(search.toLowerCase())
-&&
-!p.city.toLowerCase()
-.contains(search.toLowerCase())
-&&
-!p.hotel.toLowerCase()
-.contains(search.toLowerCase())
-)
-
-{
-
-continue;
-
-}
-
-
 %>
-<!-- ================= PACKAGE CARD ================= -->
 
-
-<div class="card">
-
-
-    <!-- IMAGE SECTION -->
-
-    <div class="card-image">
-
-
-        <img 
-        src="<%=request.getContextPath()%>/images/<%=p.image%>"
-        alt="<%=p.name%>">
-
-
-        <div class="offer">
-
-            🔥 20% OFF
-
-        </div>
-
-
-        <div class="rating">
-
-            ⭐ 4.8
-
-        </div>
-
-
+<div class="section-heading">
+    <div>
+        <div class="eyebrow">Curated travel experiences</div>
+        <h2>Explore Our Packages</h2>
+        <p>Find a destination that matches your travel style.</p>
     </div>
 
-
-
-
-    <!-- CONTENT SECTION -->
-
-
-    <div class="card-content">
-
-
-        <h3>
-
-            <%=p.name%>
-
-        </h3>
-
-
-
-        <div class="location">
-
-            <i class="fa-solid fa-hotel"></i>
-
-            <%=p.hotel%>
-
-            <br>
-
-            <i class="fa-solid fa-location-dot"></i>
-
-            <%=p.city%>
-
-        </div>
-
-
-
-
-        <div class="description">
-
-
-            <%=p.description%>
-
-
-        </div>
-
-
-
-
-        <!-- FEATURES -->
-
-
-      <% if(p.name.equals("Delhi Royal Package")){ %>
-
-         <div class="features">
-          <div>🏨 5-Star Luxury Hotel</div>
-           <div>🚖 Airport Pickup</div>
-            <div>🍽 Complimentary Breakfast</div>
-             <div>📶 Free WiFi</div>
-              <div>🕌 India Gate Tour</div>
-               <div>🏛 Red Fort Visit</div>
-                <div>🛍 Chandni Chowk Shopping</div>
-                 </div>
-            
-
-      <% } else if(p.name.equals("Mumbai Luxury Package")){ %>
-
-          <div class="features">
-           <div>🏨 Sea View Hotel</div>
-            <div>🚖 Airport Pickup</div>
-             <div>🍽 Buffet Breakfast</div>
-              <div>📶 Free WiFi</div>
-               <div>🌊 Marine Drive</div>
-                <div>🚢 Gateway of India</div>
-                 <div>🛍 Colaba Shopping</div>
-                  </div>
-
-      <% } else if(p.name.equals("Udaipur Palace Package")){ %>
-
-          <div class="features">
-           <div>🏰 Palace Stay</div>
-            <div>🚖 Pickup Service</div>
-             <div>🍽 Royal Dinner</div>
-              <div>📶 Free Wifi</div>
-               <div>🚤 Lake Pichola Ride</div>
-                <div>📸 City Palace Tour</div>
-                 <div>🌅 Sunset Point</div>
-                  </div>
-
-      <% } else if(p.name.equals("Jaipur Heritage Package")){ %>
-
-          <div class="features">
-           <div>🏰 Heritage Palace</div>
-            <div>🚖 Pickup Service</div>
-             <div>🍽 Breakfast Include</div>
-              <div>📶 Free WiFi</div>
-               <div>🏯 Amer Fort</div>
-                <div>🌬 Hawa mahal</div>
-                 <div>🛍 Bapu Bazaar</div>
-                  </div>
-
-<% } else if(p.name.equals("Agra Taj View Package")){ %>
-
-<div class="features">
-<div>🏨 Taj View Room</div>
-<div>🚖 Pickup Service</div>
-<div>🍽 Breakfast Included</div>
-<div>📶 Free WiFi</div>
-<div>🕌 Taj Mahal</div>
-<div>🏰 Agra Fort</div>
-<div>🌇 Mehtab Bagh</div>
+    <div class="result-count">
+        <i class="fa-solid fa-suitcase-rolling"></i>
+        <%=filteredPacks.size()%> package(s) found
+    </div>
 </div>
 
-<% } else if(p.name.equals("Bengaluru Business Package")){ %>
+<div class="packages">
 
-<div class="features">
-<div>🏨 Business Lounge</div>
-<div>🚖 Airport Pickup</div>
-<div>🍽 Breakfast Buffet</div>
-<div>📶 High Speed WiFi</div>
-<div>🌳 Lalbagh Garden</div>
-<div>🏛 Bangalore Palace</div>
-<div>🛍 UB City Mall</div>
-</div>
+<% if (filteredPacks.isEmpty()) { %>
 
-<% } else if(p.name.equals("Kolkata Heritage Package")){ %>
+    <div class="no-results">
+        <i class="fa-solid fa-map-location-dot"></i>
+        <h3>No packages found</h3>
+        <p>Try another city, hotel name or package keyword.</p>
+        <a class="reset-btn" href="viewPackage.jsp">
+            <i class="fa-solid fa-rotate-left"></i> View All Packages
+        </a>
+    </div>
 
-<div class="features">
-<div>🏨 Heritage Hotel</div>
-<div>🚖 Pickup Service</div>
-<div>🍽 Complimentary Breakfast</div>
-<div>📶 Free WiFi</div>
-<div>🏛 Victoria Memorial</div>
-<div>🌉 Howrah Bridge</div>
-<div>🛍 New Market</div>
-</div>
+<% } else {
+    for (Pack p : filteredPacks) {
+        String bookingUrl = "bookPackage.jsp?package="
+            + java.net.URLEncoder.encode(p.name, "UTF-8")
+            + "&price=" + java.net.URLEncoder.encode(p.price, "UTF-8");
+%>
 
-<% } else if(p.name.equals("Chennai Luxury Package")){ %>
+    <article class="card">
 
-<div class="features">
-<div>🏨 Premium Stay</div>
-<div>🚖 Pickup Service</div>
-<div>🍽 South Indian Breakfast</div>
-<div>📶 Free WiFi</div>
-<div>🏖 Marina Beach</div>
-<div>🛕 Kapaleeshwar Temple</div>
-<div>🛍 Phoenix Mall</div>
-</div>
+        <div class="card-image">
+            <img
+                src="<%=request.getContextPath()%>/images/<%=p.image%>"
+                alt="<%=escapeHtml(p.name)%>"
+                loading="lazy">
 
-<% } else if(p.name.equals("Hyderabad Palace Package")){ %>
-
-<div class="features">
-<div>🏰 Palace Stay</div>
-<div>🚖 Pickup Service</div>
-<div>🍽 Hyderabadi Breakfast</div>
-<div>📶 Free Wifi</div>
-<div>🕌 Charminar</div>
-<div>🏯 Golconda Fort</div>
-<div>🍛 Famous Biryani</div>
-</div>
-
-<% } else if(p.name.equals("Kochi Backwater Package")){ %>
-
-<div class="features">
-<div>🏨 Waterfront Hotel</div>
-<div>🚖 Pickup Service</div>
-<div>🍽 Kerala Breakfast</div>
-<div>📶 Free WiFi</div>
-<div>🚤 Backwater Cruise</div>
-<div>🌴 Fort Kochi</div>
-<div>🐘 Cultural Show</div>
-</div>
-
-<% } %>
-
-
-
-
-        <div class="location">
-
-            <i class="fa-solid fa-calendar-days"></i>
-
-            <%=p.days%>
-
-
-        </div>
-
-
-
-
-
-        <!-- PRICE + BUTTON -->
-
-
-        <div class="price-row">
-
-
-            <div class="price">
-
-
-                ₹ <%=p.price%>
-
-                <small>
-
-                    /person
-
-                </small>
-
-
+            <div class="offer">
+                <i class="fa-solid fa-tag"></i> 20% OFF
             </div>
 
-
-
-
-            <a 
-            class="book-btn"
-            href="bookPackage.jsp?package=<%=p.name%>&price=<%=p.price%>">
-
-
-                BOOK NOW
-
-
-            </a>
-
-
-
+            <div class="rating">
+                <i class="fa-solid fa-star"></i> 4.8
+            </div>
         </div>
 
+        <div class="card-content">
 
+            <h3><%=escapeHtml(p.name)%></h3>
 
-    </div>
+            <div class="hotel-name">
+                <i class="fa-solid fa-hotel"></i>
+                <span><%=escapeHtml(p.hotel)%></span>
+            </div>
 
+            <div class="location">
+                <i class="fa-solid fa-location-dot"></i>
+                <%=escapeHtml(p.city)%>, India
+            </div>
 
+            <p class="description"><%=escapeHtml(p.description)%></p>
 
-</div>
+            <div class="features">
+                <% for (String feature : p.features) { %>
+                    <div><%=escapeHtml(feature)%></div>
+                <% } %>
+            </div>
 
+            <div class="duration">
+                <i class="fa-regular fa-calendar"></i>
+                <%=escapeHtml(p.days)%>
+            </div>
 
+            <div class="price-row">
+                <div>
+                    <div class="price-label">Package price</div>
+                    <div class="price">
+                        ₹<%=escapeHtml(p.price)%>
+                        <small>/ person</small>
+                    </div>
+                </div>
+
+                <a class="book-btn" href="<%=bookingUrl%>">
+                    BOOK NOW <i class="fa-solid fa-arrow-right"></i>
+                </a>
+            </div>
+
+        </div>
+    </article>
 
 <%
-
+    }
 }
-
 %>
 
-
 </div>
+</main>
 
-</div>
-<%
-
-// No package found message
-
-if(packs.length==0){
-
-%>
-
-<div style="
-text-align:center;
-padding:50px;
-font-size:25px;
-color:white;
-">
-
-    😔 No Packages Available
-
-</div>
-
-
-<%
-
-}
-
-%>
-
-
-<!-- ================= FOOTER ================= -->
-
-
-<div class="footer">
-
-
-    <h3>
-
-        Travel Management System
-
-    </h3>
-
-
-    <p>
-
-        Explore India's premium hotels and unforgettable travel experiences.
-
+<footer class="footer">
+    <h3><i class="fa-solid fa-compass"></i> Travel Management System</h3>
+    <p>Discover new places. Create unforgettable memories.</p>
+    <p class="copyright">
+        &copy; 2026 Travel Management System. All rights reserved.
     </p>
-
-
-    <p>
-
-        © 2026 Travel Management System | All Rights Reserved
-
-    </p>
-
-
-</div>
-
-
-
-<!-- ================= EXTRA EFFECTS ================= -->
-
-
-<script>
-
-
-// Card Animation On Scroll
-
-const cards=document.querySelectorAll(".card");
-
-
-const observer=new IntersectionObserver(
-
-(entries)=>{
-
-
-entries.forEach(entry=>{
-
-
-if(entry.isIntersecting){
-
-
-entry.target.style.opacity="1";
-
-entry.target.style.transform="translateY(0)";
-
-
-}
-
-
-});
-
-
-},
-
-{
-
-threshold:0.15
-
-}
-
-
-
-);
-
-
-
-cards.forEach(card=>{
-
-
-card.style.opacity="0";
-
-card.style.transform="translateY(50px)";
-
-card.style.transition="0.7s";
-
-
-observer.observe(card);
-
-
-});
-
-
-
-</script>
-
-
+</footer>
 
 </body>
-
-
 </html>

@@ -5,7 +5,7 @@
     <title>Travel Management System</title>
 
     
-    <meta http-equiv="refresh" content="6;url=login.html">
+    <meta http-equiv="refresh" content="6;url=index.jsp">
 
     <style>
 
@@ -123,7 +123,7 @@
 
     <div class="splash">
 
-        <h1>Travel And tourism Management System</h1>
+        <h1> BOOK MY STAY </h1>
 
         <div class="loader"></div>
 

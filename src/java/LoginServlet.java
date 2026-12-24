@@ -1,18 +1,41 @@
-import java.io.*; 
-import jakarta.servlet.*;
-import jakarta.servlet.http.*;
+
+import java.io.IOException;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+
+import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
-import java.sql.*;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+
 import dao.Conn;
 
 @WebServlet("/LoginServlet")
 public class LoginServlet extends HttpServlet {
 
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        response.sendRedirect("login.html");
+    }
+
+    @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
 
-        String username = request.getParameter("username").trim();
-        String password = request.getParameter("password").trim();
+        String username = request.getParameter("username");
+        String password = request.getParameter("password");
+
+        if (username == null || password == null) {
+            response.sendRedirect("login.html");
+            return;
+        }
+
+        username = username.trim();
+        password = password.trim();
 
         try {
             Conn c = new Conn();
@@ -28,27 +51,23 @@ public class LoginServlet extends HttpServlet {
             if (rs.next()) {
 
                 HttpSession session = request.getSession();
-
-                // ✅ FIXED LINE
                 session.setAttribute("username", username);
 
                 String role = rs.getString("role");
 
-                if (role == null || role.trim().equals("")) {
+                if (role == null || role.trim().isEmpty()) {
                     role = "user";
                 }
 
-                // 👑 ADMIN
-                if ("admin".equals(role)) {
+                if ("admin".equalsIgnoreCase(role.trim())) {
 
                     response.sendRedirect("adminDashboard.jsp");
 
                 } else {
 
-                    // 👤 USER
-
                     String q2 = "SELECT * FROM customer WHERE username=?";
                     PreparedStatement ps2 = c.c.prepareStatement(q2);
+
                     ps2.setString(1, username);
 
                     ResultSet rs2 = ps2.executeQuery();
@@ -72,6 +91,7 @@ public class LoginServlet extends HttpServlet {
 
         } catch (Exception e) {
             e.printStackTrace();
+            response.sendRedirect("login.html?error=1");
         }
     }
 }

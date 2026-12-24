@@ -378,6 +378,13 @@ function calculatePrice(){
                        name="phone"
                        value="<%=phone%>"
                        readonly>
+                
+                <label>Email Address</label>
+
+<input type="email"
+       name="email"
+       placeholder="Enter your email address"
+       required>
 
                 <label>Package</label>
 
@@ -400,12 +407,12 @@ function calculatePrice(){
                        value="<%=price%>"
                        readonly>
 
-                <button type="button"
+<!--                <button type="button"
                         onclick="calculatePrice()">
 
                     Check Price
 
-                </button>
+                </button>-->
 
                 <input type="submit"
                        value="Book Package">

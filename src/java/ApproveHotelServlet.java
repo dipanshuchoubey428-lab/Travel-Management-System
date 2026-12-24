@@ -1,3 +1,4 @@
+
 import java.io.IOException;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -12,39 +13,38 @@ import jakarta.servlet.http.HttpServletResponse;
 @WebServlet("/ApproveHotelServlet")
 public class ApproveHotelServlet extends HttpServlet {
 
+    @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
 
-        String id = request.getParameter("id").trim();
+        String bookingId = request.getParameter("booking_id");
+
+        if (bookingId == null || bookingId.trim().isEmpty()) {
+            response.sendRedirect("pendingHotels.jsp");
+            return;
+        }
+
+        String dbURL = "jdbc:mysql://localhost:3306/travelmanagementsystem";
+        String dbUser = "root";
+        String dbPassword = "Mysql@1234";
 
         try {
-
             Class.forName("com.mysql.cj.jdbc.Driver");
 
-            Connection con = DriverManager.getConnection(
-                    "jdbc:mysql://localhost:3306/travelmanagementsystem",
-                    "root",
-                    "Mysql@1234"
-            );
+            try (Connection con = DriverManager.getConnection(
+                        dbURL, dbUser, dbPassword);
+                 PreparedStatement ps = con.prepareStatement(
+                        "UPDATE bookhotel SET status='Approved' WHERE booking_id=?")) {
 
-            PreparedStatement ps = con.prepareStatement(
-                    "UPDATE bookhotel SET status='Approved' WHERE id=?"
-            );
-
-            ps.setString(1, id);
-
-            int rows = ps.executeUpdate();
-
-            System.out.println("ID = " + id);
-            System.out.println("Updated Rows = " + rows);
-
-            ps.close();
-            con.close();
+                ps.setInt(1, Integer.parseInt(bookingId));
+                ps.executeUpdate();
+            }
 
             response.sendRedirect("pendingHotels.jsp");
 
         } catch (Exception e) {
             e.printStackTrace();
+            response.sendRedirect("pendingHotels.jsp?error=approve");
         }
     }
 }
