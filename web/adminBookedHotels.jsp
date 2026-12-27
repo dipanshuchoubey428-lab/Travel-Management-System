@@ -111,6 +111,7 @@ if (username == null) {
 
 <%@ include file="backButton.jsp" %>
 
+
 <h2>Approved Hotel Bookings (Admin)</h2>
 
 <a href="adminDashboard.jsp" class="dashboard">
