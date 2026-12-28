@@ -535,11 +535,7 @@ int customPackageCount = 0;
 try {
     Class.forName("com.mysql.cj.jdbc.Driver");
 
-    Connection con = DriverManager.getConnection(
-        "jdbc:mysql://localhost:3306/travelmanagementsystem",
-        "root",
-        "Mysql@1234"
-    );
+    Connection con = new dao.Conn().c;
 
     PreparedStatement ps1 = con.prepareStatement(
         "SELECT COUNT(*) FROM bookpackage WHERE username=?"
@@ -812,11 +808,7 @@ ResultSet rs3 = null;
 try {
     Class.forName("com.mysql.cj.jdbc.Driver");
 
-    conCustom = DriverManager.getConnection(
-        "jdbc:mysql://localhost:3306/travelmanagementsystem",
-        "root",
-        "Mysql@1234"
-    );
+    conCustom = new dao.Conn().c;
 
     ps5 = conCustom.prepareStatement(
         "SELECT * FROM bookcustompackage WHERE username=?"
@@ -878,7 +870,7 @@ try {
             <i class="fa-solid fa-shield-halved"></i>
             Your travel booking information is private to your account.
         </span>
-        <span>© 2026 Travel Management System</span>
+        <span>ï¿½ 2026 Travel Management System</span>
     </footer>
 
 </div>

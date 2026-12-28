@@ -134,8 +134,7 @@ public class VerifyOtpServlet extends HttpServlet {
 
                 Class.forName("com.mysql.cj.jdbc.Driver");
 
-                try (Connection con = DriverManager.getConnection(
-                        DB_URL, DB_USER, DB_PASSWORD)) {
+                try (Connection con = new dao.Conn().c) {
 
                     con.setAutoCommit(false);
 

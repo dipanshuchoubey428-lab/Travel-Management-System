@@ -31,8 +31,7 @@ public class ApproveHotelServlet extends HttpServlet {
         try {
             Class.forName("com.mysql.cj.jdbc.Driver");
 
-            try (Connection con = DriverManager.getConnection(
-                        dbURL, dbUser, dbPassword);
+            try (Connection con = new dao.Conn().c;
                  PreparedStatement ps = con.prepareStatement(
                         "UPDATE bookhotel SET status='Approved' WHERE booking_id=?")) {
 

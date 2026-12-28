@@ -13,11 +13,7 @@ public class CancelBookingServlet extends HttpServlet {
         String id = request.getParameter("id");
 
         try {
-            Connection con = DriverManager.getConnection(
-                "jdbc:mysql://localhost:3306/travelmanagementsystem",
-                "root",
-                "Mysql@1234"
-            );
+            Connection con = new dao.Conn().c;
 
             PreparedStatement ps = con.prepareStatement(
                 "DELETE FROM bookpackage WHERE id=?"

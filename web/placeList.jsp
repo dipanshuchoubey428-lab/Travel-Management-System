@@ -166,11 +166,7 @@ String interest = request.getParameter("interest");
 try {
     Class.forName("com.mysql.cj.jdbc.Driver");
 
-    Connection con = DriverManager.getConnection(
-        "jdbc:mysql://localhost:3306/travelmanagementsystem",
-        "root",
-        "Mysql@1234"
-    );
+    Connection con = new dao.Conn().c;
 
     PreparedStatement ps = con.prepareStatement(
         "SELECT * FROM places WHERE country=? AND city=? AND interest=?"

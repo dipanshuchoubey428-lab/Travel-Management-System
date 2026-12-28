@@ -55,11 +55,7 @@ String dbError = null;
 try{
     Class.forName("com.mysql.cj.jdbc.Driver");
 
-    try(Connection con=DriverManager.getConnection(
-        "jdbc:mysql://localhost:3306/travelmanagementsystem",
-        "root",
-        "Mysql@1234"
-    )){
+    try(Connection con=new dao.Conn().c){
 
         totalUsers=getCount(con,
             "SELECT COUNT(*) FROM users");
@@ -486,10 +482,7 @@ Currency Converter
 </tr>
 
 <%
-try(Connection con=DriverManager.getConnection(
-"jdbc:mysql://localhost:3306/travelmanagementsystem",
-"root","Mysql@1234"
-);
+try(Connection con=new dao.Conn().c;
 Statement st=con.createStatement();
 ResultSet rs=st.executeQuery(
 "SELECT username,package,persons,price,status " +
@@ -548,10 +541,7 @@ View All Package Bookings
 </tr>
 
 <%
-try(Connection con=DriverManager.getConnection(
-"jdbc:mysql://localhost:3306/travelmanagementsystem",
-"root","Mysql@1234"
-);
+try(Connection con=new dao.Conn().c;
 Statement st=con.createStatement();
 ResultSet rs=st.executeQuery(
 "SELECT username,name,persons,price,status " +
@@ -609,10 +599,7 @@ View All Hotel Bookings
 </tr>
 
 <%
-try(Connection con=DriverManager.getConnection(
-"jdbc:mysql://localhost:3306/travelmanagementsystem",
-"root","Mysql@1234"
-);
+try(Connection con=new dao.Conn().c;
 Statement st=con.createStatement();
 ResultSet rs=st.executeQuery(
 "SELECT username,package,rating,comment " +
@@ -668,10 +655,7 @@ View All Ratings
 </tr>
 
 <%
-try(Connection con=DriverManager.getConnection(
-"jdbc:mysql://localhost:3306/travelmanagementsystem",
-"root","Mysql@1234"
-);
+try(Connection con=new dao.Conn().c;
 Statement st=con.createStatement();
 ResultSet rs=st.executeQuery(
 "SELECT username,email,role FROM users ORDER BY username LIMIT 10"

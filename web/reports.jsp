@@ -16,10 +16,7 @@ int totalRevenue = 0;
 try {
 
     Connection con =
-    DriverManager.getConnection(
-    "jdbc:mysql://localhost:3306/travelmanagementsystem",
-    "root",
-    "Mysql@1234");
+    new dao.Conn().c;
 
     /* TOTAL CUSTOMERS */
     Statement st1 = con.createStatement();

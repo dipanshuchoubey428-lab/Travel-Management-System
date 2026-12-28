@@ -633,9 +633,7 @@
                     Class.forName("com.mysql.cj.jdbc.Driver");
 
                     try (
-                        Connection con = DriverManager.getConnection(
-                            dbUrl, "root", "Mysql@1234"
-                        );
+                        Connection con = new dao.Conn().c;
 
                         PreparedStatement ps = con.prepareStatement(
                             "SELECT id, city, place_name, image, famous_for, location " +

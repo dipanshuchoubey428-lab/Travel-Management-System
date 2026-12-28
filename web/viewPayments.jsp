@@ -144,11 +144,7 @@ try{
 
     Class.forName("com.mysql.cj.jdbc.Driver");
 
-    try(Connection con = DriverManager.getConnection(
-        "jdbc:mysql://localhost:3306/travelmanagementsystem",
-        "root",
-        "Mysql@1234"
-    )){
+    try(Connection con = new dao.Conn().c){
 
         String summarySql =
             "SELECT " +

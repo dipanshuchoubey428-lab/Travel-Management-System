@@ -3,9 +3,7 @@
 <%
 String user = (String)session.getAttribute("username");
 
-Connection con = DriverManager.getConnection(
-"jdbc:mysql://localhost:3306/travelmanagementsystem",
-"root","Mysql@1234");
+Connection con = new dao.Conn().c;
 
 /* PACKAGE */
 PreparedStatement ps1 = con.prepareStatement(

@@ -162,8 +162,7 @@ String dbURL = "jdbc:mysql://localhost:3306/travelmanagementsystem";
 try {
     Class.forName("com.mysql.cj.jdbc.Driver");
 
-    try (Connection con = DriverManager.getConnection(
-            dbURL, "root", "Mysql@1234");
+    try (Connection con = new dao.Conn().c;
 
          PreparedStatement ps = con.prepareStatement(
             "SELECT * FROM bookhotel WHERE status='Approved' ORDER BY booking_id DESC");

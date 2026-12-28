@@ -18,9 +18,7 @@ public class DeletePackageServlet extends HttpServlet {
 
         try {
             Class.forName("com.mysql.cj.jdbc.Driver");
-            Connection con = DriverManager.getConnection(
-                "jdbc:mysql://localhost:3306/travelmanagementsystem","root","Mysql@1234"
-            );
+            Connection con = new dao.Conn().c;
 
            PreparedStatement ps = con.prepareStatement(
     "DELETE FROM bookpackage WHERE id=? AND number=? AND username=? AND package=? LIMIT 1"

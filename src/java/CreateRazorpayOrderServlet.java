@@ -99,10 +99,7 @@ public class CreateRazorpayOrderServlet extends HttpServlet {
 
             Class.forName("com.mysql.cj.jdbc.Driver");
 
-            try (Connection con = DriverManager.getConnection(
-                    "jdbc:mysql://localhost:3306/travelmanagementsystem",
-                    "root",
-                    "Mysql@1234")) {
+            try (Connection con = new dao.Conn().c) {
 
                 // Check booking ownership and get its price
                 String bookingSql =

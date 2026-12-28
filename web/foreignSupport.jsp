@@ -20,11 +20,7 @@
 
         Class.forName("com.mysql.cj.jdbc.Driver");
 
-        Connection con = DriverManager.getConnection(
-            "jdbc:mysql://localhost:3306/travelmanagementsystem",
-            "root",
-            "Mysql@1234"
-        );
+        Connection con = new dao.Conn().c;
 
         String sql = "INSERT INTO page_visits(username, page_name) VALUES (?, ?)";
 

@@ -30,11 +30,7 @@ public class RatingServlet extends HttpServlet {
 
             Class.forName("com.mysql.cj.jdbc.Driver");
 
-            Connection con = DriverManager.getConnection(
-                    "jdbc:mysql://localhost:3306/travelmanagementsystem",
-                    "root",
-                    "Mysql@1234"
-            );
+            Connection con = new dao.Conn().c;
 
             PreparedStatement ps = con.prepareStatement(
                     "INSERT INTO rating(username, package, rating, comment) VALUES(?,?,?,?)"
